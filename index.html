@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Compare — free Word document redline</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='18' height='23' rx='3' fill='%23E8DFCE'/%3E%3Crect x='11' y='3' width='18' height='23' rx='3' fill='%23C6613C'/%3E%3Cpath d='M15 10h10M15 15h10M15 20h6' stroke='%23FDF8F0' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<script src="/lib/jszip.min.js"></script>
+<script src="/lib/docx-preview.min.js"></script>
+<style>
+  :root{
+    --bg:#F3EEE4; --surface:#FBF8F1; --card:#FFFFFF; --ink:#1E1B16; --muted:#7A7160;
+    --line:#E4DCCB; --line-soft:#EEE7D8;
+    --accent:#C6613C; --accent-dark:#AC5130; --accent-soft:#F7E8DD;
+    --ins:#0000FF; --del:#FF0000; --mov:#008000; --ok:#1E7B34;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1060px;margin:0 auto;padding:40px 22px 72px}
+  a{color:var(--accent-dark)}
+  /* brand */
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand svg{flex:none}
+  h1{font-family:var(--serif);font-weight:600;font-size:38px;letter-spacing:-.01em;margin:0}
+  .brand .sub{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+              border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin-left:2px}
+  .tag{color:var(--muted);margin:14px 0 30px;font-size:15.5px;max-width:760px}
+  .tag del{color:var(--del)} .tag ins{color:var(--ins)} .tag .mv{color:var(--mov);text-decoration:underline}
+  /* upload card */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;
+        box-shadow:0 1px 3px rgba(90,70,40,.06)}
+  .drops{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap}
+  .drop{flex:1;min-width:230px;border:1.5px dashed #D9CFB8;border-radius:12px;padding:28px 16px 24px;
+        text-align:center;cursor:pointer;transition:all .15s ease;background:var(--surface)}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#FBF4EA;transform:translateY(-1px)}
+  .drop .icon{margin-bottom:10px;opacity:.85}
+  .drop .k{font-family:var(--serif);font-size:18px;margin-bottom:3px}
+  .drop .hint{color:var(--muted);font-size:13px}
+  .drop .fname{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:12.5px;
+               font-weight:600;color:var(--accent-dark);background:var(--accent-soft);
+               border-radius:999px;padding:4px 12px;word-break:break-all}
+  .drop .fname:empty{display:none}
+  .arrow{align-self:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--surface);
+         border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+         color:var(--muted);font-size:16px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:20px}
+  button{border:0;border-radius:10px;padding:11px 20px;font-size:14.5px;font-weight:600;cursor:pointer;
+         font-family:inherit;transition:all .12s ease}
+  .primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(140,60,25,.3)}
+  .primary:hover{background:var(--accent-dark)}
+  .primary:disabled{background:#DCD3C0;color:#A79E8B;box-shadow:none;cursor:default}
+  .ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .ghost:hover{border-color:var(--accent);color:var(--accent-dark)}
+  .ghost:disabled{color:#B9B2A4;cursor:default}
+  .err{color:#A3271E;background:#FBEEEC;border:1px solid #EED4D0;border-radius:10px;
+       padding:11px 15px;margin-top:16px;display:none;font-size:14px}
+  .note{color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;
+        padding:9px 13px;margin-top:12px;font-size:13px;display:none}
+  .spin{display:none;color:var(--muted);font-size:14px}
+  .spin.on{display:inline-flex;align-items:center;gap:8px}
+  .spin.on::before{content:"";width:14px;height:14px;border-radius:50%;flex:none;
+        border:2px solid var(--line);border-top-color:var(--accent);animation:rot .7s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  /* results */
+  #result{display:none;margin-top:30px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 13px;font-size:13px}
+  .chip b{font-weight:700}
+  .chip.ins b{color:var(--ins)} .chip.del b{color:var(--del)} .chip.mov b{color:var(--mov)}
+  .chip.ok{border-color:#CBE3CE;background:#F0F8F1;color:var(--ok)}
+  .legend{font-size:12.5px;color:var(--muted);margin:2px 0 12px}
+  .legend del{color:var(--del)} .legend ins{color:var(--ins);text-decoration:underline}
+  .legend .mv{color:var(--mov);text-decoration:underline}
+  label.toggle{font-size:13.5px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+  .navgrp{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);
+          border-radius:10px;padding:3px 5px}
+  .navgrp button{padding:5px 11px;font-size:15px;border-radius:7px}
+  .navgrp .cnt{font-size:13px;color:var(--muted);min-width:112px;text-align:center}
+  /* report panels */
+  #panels{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  #panels details{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 15px;font-size:13.5px}
+  #panels summary{cursor:pointer;font-weight:600;color:var(--ink)}
+  #panels summary::marker{color:var(--accent)}
+  #panels .pbody{margin-top:8px;color:var(--ink)}
+  #panels .pbody div{padding:6px 0;border-top:1px solid var(--line-soft)}
+  #panels del{color:var(--del)} #panels ins{color:var(--ins);text-decoration:underline}
+  #panels .plabel{display:inline-block;font-size:11px;border-radius:4px;padding:1px 7px;margin-right:7px;
+                  background:var(--surface);border:1px solid var(--line-soft);color:var(--muted);vertical-align:1px}
+  /* results layout */
+  #resultgrid{display:flex;gap:14px;align-items:flex-start;margin-top:14px}
+  #viewwrap{flex:1;min-width:0}
+  #changelist{width:272px;flex:none;position:sticky;top:12px;max-height:92vh;display:flex;
+              flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  #changelist header{padding:11px 14px;border-bottom:1px solid var(--line-soft)}
+  #changelist header .hl{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  #changelist header label{font-weight:400;font-size:12px;color:var(--muted);display:flex;gap:5px;
+                           align-items:center;margin-top:6px;cursor:pointer}
+  #cl-items{overflow-y:auto;padding:5px}
+  #cl-items::-webkit-scrollbar{width:8px}
+  #cl-items::-webkit-scrollbar-thumb{background:#DDD4C0;border-radius:4px}
+  .cl-item{padding:6px 8px;border-radius:8px;font-size:12.5px;cursor:pointer;display:flex;gap:8px;
+           align-items:baseline;line-height:1.35}
+  .cl-item:hover{background:var(--surface)}
+  .cl-item.active{background:var(--accent-soft);box-shadow:inset 0 0 0 1px #EBCDB6}
+  .cl-item .n{color:var(--muted);font-size:11px;min-width:22px;text-align:right}
+  .cl-item .t{width:8px;height:8px;border-radius:2.5px;flex:none;align-self:center}
+  .cl-item .t.del{background:var(--del)} .cl-item .t.ins{background:var(--ins)} .cl-item .t.mov{background:var(--mov)}
+  .cl-item .s{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .cl-item.toc{opacity:.45}
+  .cl-item.toc.hidden{display:none}
+  @media (max-width:900px){#resultgrid{flex-direction:column}#changelist{width:100%;position:static;max-height:300px}
+    .arrow{transform:rotate(90deg);margin:0 auto}}
+  /* the faithful document viewer */
+  #viewerbox{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#E9E2D2}
+  #viewer .docx-wrapper{background:#E9E2D2;padding:24px}
+  #viewer .docx-wrapper>section.docx{box-shadow:0 2px 10px rgba(80,60,30,.16);margin-bottom:24px}
+  #viewer .docx p{-webkit-hyphens:manual !important;hyphens:manual !important}
+  .chg-cur{outline:3px solid #F0B429;outline-offset:1px;border-radius:2px}
+  #viewer.only p:not(.has-chg){display:none}
+  #viewer.only table:not(.has-chg){display:none}
+  /* fallback text view */
+  #fallback{display:none;background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:14px;
+       padding:56px 64px;max-width:860px;font-family:Georgia,"Times New Roman",serif;
+       font-size:14.5px;line-height:1.55}
+  #fallback p{margin:0 0 10px}
+  #fallback ins{color:var(--ins);text-decoration:underline}
+  #fallback del{color:var(--del);text-decoration:line-through}
+  #fallback ins.mv,#fallback del.mv{color:var(--mov)}
+  #fallback .tab{display:inline-block;width:2.2em}
+  #fallback table{border-collapse:collapse;margin:10px 0;width:100%}
+  #fallback td{border:1px solid #D9D2C4;padding:5px 9px;vertical-align:top}
+  #fallback.bars p.chg{border-left:2.5px solid var(--ink);margin-left:-16px;padding-left:13.5px}
+  footer{color:var(--muted);font-size:13px;margin-top:40px;max-width:820px}
+  footer details{margin-top:10px}
+  footer summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:13px}
+  footer summary::marker{color:var(--accent)}
+  footer ul{margin:8px 0 0;padding-left:20px}
+  footer li{margin-bottom:4px}
+  @media print{
+    body{background:#fff}
+    .card,.chips,.row,.tag,.brand,footer,.err,.note,.legend,#changelist,#panels{display:none !important}
+    .wrap{max-width:none;padding:0}
+    #result{display:block !important;margin:0}
+    #resultgrid{display:block;margin:0}
+    #viewerbox{border:0;overflow:visible;background:#fff}
+    #viewer .docx-wrapper{background:#fff;padding:0}
+    #viewer .docx-wrapper>section.docx{box-shadow:none;margin:0}
+    .chg-cur{outline:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="18" height="23" rx="3" fill="#E8DFCE"/><rect x="11" y="3" width="18" height="23" rx="3" fill="#C6613C"/><path d="M15 10h10M15 15h10M15 20h6" stroke="#FDF8F0" stroke-width="2.2" stroke-linecap="round"/></svg><h1>Compare</h1><span class="sub">free</span></div>
+  <p class="tag">Drop in two versions of a Word document. Read the redline exactly as the document
+     looks — <del>deleted</del>, <ins>inserted</ins>, <span class="mv">moved</span> — then download a
+     tracked-changes Word file or save it as a PDF. Nothing you upload is ever stored.
+     <a href="?sample=formatted">See a sample&nbsp;→</a> ·
+     <a href="https://github.com/opensourcelegal2026/compare" rel="noopener">Open source on GitHub&nbsp;→</a></p>
+
+  <div class="card">
+    <div class="drops">
+      <div class="drop" id="dropOld">
+        <svg class="icon" width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3h12l6 6v20a1.5 1.5 0 0 1-1.5 1.5h-16A1.5 1.5 0 0 1 7 29V4.5A1.5 1.5 0 0 1 8.5 3z" fill="#FBF8F1" stroke="#C9BFA8" stroke-width="1.6"/><path d="M20 3v6h6" fill="none" stroke="#C9BFA8" stroke-width="1.6"/><path d="M12 15h9M12 19h9M12 23h6" stroke="#C0392B" stroke-width="2" stroke-linecap="round"/></svg>
+        <div class="k">Original draft</div>
+        <div class="hint">click or drop a .docx</div>
+        <div class="fname" id="nameOld"></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="drop" id="dropNew">
+        <svg class="icon" width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3h12l6 6v20a1.5 1.5 0 0 1-1.5 1.5h-16A1.5 1.5 0 0 1 7 29V4.5A1.5 1.5 0 0 1 8.5 3z" fill="#FBF8F1" stroke="#C9BFA8" stroke-width="1.6"/><path d="M20 3v6h6" fill="none" stroke="#C9BFA8" stroke-width="1.6"/><path d="M12 15h9M12 19h9M12 23h6" stroke="#2E4FC0" stroke-width="2" stroke-linecap="round"/></svg>
+        <div class="k">Revised draft</div>
+        <div class="hint">click or drop a .docx</div>
+        <div class="fname" id="nameNew"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="primary" id="go" disabled onclick="run()">Run compare</button>
+      <span class="spin" id="spin">Comparing documents…</span>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div id="result">
+    <div class="chips" id="chips"></div>
+    <div class="row" style="margin-top:0">
+      <span class="navgrp">
+        <button class="ghost" id="prevBtn" onclick="jump(-1)" title="previous change">←</button>
+        <span class="cnt" id="chgCnt">–</span>
+        <button class="ghost" id="nextBtn" onclick="jump(1)" title="next change">→</button>
+      </span>
+      <button class="primary" onclick="dl('docx')" id="dlRedline">Download Word redline</button>
+      <button class="ghost" onclick="dl('blackline')" id="dlBlackline">Download blackline (Word)</button>
+      <button class="ghost" onclick="window.print()">Save as PDF</button>
+      <label class="toggle"><input type="checkbox" id="only"
+        onchange="document.getElementById('viewer').classList.toggle('only',this.checked); drawChangeBars()"> Changed paragraphs only</label>
+      <label class="toggle"><input type="checkbox" id="marklines" checked
+        onchange="drawChangeBars()"> Margin change lines</label>
+    </div>
+    <div class="note" id="note"></div>
+    <div id="panels"></div>
+    <div id="resultgrid">
+      <div id="viewwrap">
+        <div id="viewerbox"><div id="viewer"></div></div>
+        <div id="fallback"></div>
+      </div>
+      <aside id="changelist" style="display:none">
+        <header>
+          <span class="hl">Changes</span> <span id="cl-count" style="color:var(--muted);font-weight:400"></span>
+          <label id="tocfilterwrap" style="display:none"><input type="checkbox" id="tocfilter" checked
+            onchange="applyTocFilter()"> skip table-of-contents changes</label>
+        </header>
+        <div id="cl-items"></div>
+      </aside>
+    </div>
+  </div>
+
+  <footer>
+    Documents are compared in memory and never stored. Every result is verified before you see it:
+    accepting all changes reproduces the revised draft character for character, and rejecting all
+    reproduces the original — or the tool refuses to answer.
+    <details>
+      <summary>What's compared — and what isn't</summary>
+      <ul>
+        <li>Body text, including tables, is compared word by word; the downloaded Word redline carries real tracked changes, so accept and reject work in anyone's Word.</li>
+        <li>A paragraph moved without edits shows green at both its old and new spots. A paragraph that looks moved <i>and</i> edited is reported in a panel and kept as a deletion plus an insertion.</li>
+        <li>Footnote and header/footer text are compared and reported in panels, but are not marked inside the Word redline.</li>
+        <li>Formatting-only changes (a word made bold, an indent moved) are reported, not marked.</li>
+        <li>On-screen page breaks are approximate — Word repaginates the downloaded file exactly.</li>
+        <li>Files up to 1.5 MB each. Both drafts must have any earlier tracked changes accepted or rejected first.</li>
+      </ul>
+    </details>
+    <p style="margin-top:10px">Free and <a href="https://github.com/opensourcelegal2026/compare" rel="noopener">open source</a> —
+    run it on your own machine with one command if your documents can't leave the building.</p>
+  </footer>
+</div>
+
+<input type="file" id="fileOld" accept=".docx" hidden>
+<input type="file" id="fileNew" accept=".docx" hidden>
+
+<script>
+const MAX = 1.5 * 1024 * 1024;
+const MARK_COLORS = {"rgb(255, 0, 0)":"del", "rgb(0, 0, 255)":"ins", "rgb(0, 128, 0)":"mov"};
+let files = {old:null, new:null};
+let last = {docx:null, blackline:null, names:["",""]};
+let changes = [];      // [{spans:[], type:'del'|'ins'|'mov', toc:bool}]
+let navOrder = [];     // indices into changes honored by prev/next (TOC filter applied)
+let cur = -1;          // position within navOrder
+
+
+function hook(which, dropId, inputId, nameId){
+  const drop = document.getElementById(dropId), input = document.getElementById(inputId);
+  drop.onclick = () => input.click();
+  input.onchange = () => set(which, input.files[0], nameId);
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); set(which, e.dataTransfer.files[0], nameId); };
+}
+function set(which, f, nameId){
+  if(!f) return;
+  if(!f.name.toLowerCase().endsWith('.docx')) return showErr('Please choose a .docx Word document (not .doc or .pdf).');
+  if(f.size > MAX) return showErr('That file is over 1.5 MB — too large for this tool. Compare it in Word instead (Review > Compare).');
+  files[which] = f;
+  document.getElementById(nameId).textContent = f.name;
+  document.getElementById('go').disabled = !(files.old && files.new);
+  showErr('');
+}
+hook('old','dropOld','fileOld','nameOld');
+hook('new','dropNew','fileNew','nameNew');
+
+function showErr(m){ const e = document.getElementById('err'); e.style.display = m?'block':'none'; e.textContent = m; }
+function showNote(m){ const e = document.getElementById('note'); e.style.display = m?'block':'none'; e.textContent = m; }
+function b64(file){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+const b64ToBytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+async function run(){
+  showErr(''); showNote('');
+  document.getElementById('go').disabled = true;
+  document.getElementById('spin').classList.add('on');
+  try{
+    const [ob, nb] = await Promise.all([b64(files.old), b64(files.new)]);
+    const resp = await fetch('/api/compare', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({old: ob, new: nb})
+    });
+    let data;
+    try { data = await resp.json(); }
+    catch { throw new Error('The server returned an unreadable response (the files may be too large).'); }
+    if(!data.ok) throw new Error(data.error || 'Compare failed.');
+    last = {docx: data.docx, blackline: data.blackline, names: [files.old.name, files.new.name]};
+    await showResult(data);
+  }catch(e){ showErr(e.message); }
+  finally{
+    document.getElementById('go').disabled = false;
+    document.getElementById('spin').classList.remove('on');
+  }
+}
+
+async function showResult(d){
+  const s = d.stats;
+  const changed = s.p_diffed + s.p_replaced + s.p_struck + s.p_inserted;
+  document.getElementById('chips').innerHTML = [
+    `<span class="chip ins"><b>+${s.chars_ins.toLocaleString()}</b> characters inserted</span>`,
+    `<span class="chip del"><b>−${s.chars_del.toLocaleString()}</b> characters deleted</span>`,
+    (s.pct_changed || s.pct_changed === 0) && s.total_chars
+      ? `<span class="chip">≈ <b>${s.pct_changed}%</b> of the text changed</span>` : '',
+    s.moves ? `<span class="chip mov"><b>${s.moves}</b> moved paragraph${s.moves>1?'s':''}</span>` : '',
+    `<span class="chip"><b>${changed.toLocaleString()}</b> paragraphs changed · <b>${s.p_kept.toLocaleString()}</b> untouched</span>`,
+    (s.tbl_diffed + s.tbl_replaced) ? `<span class="chip"><b>${s.tbl_diffed + s.tbl_replaced}</b> tables changed</span>` : '',
+    s.format_only ? `<span class="chip"><b>${s.format_only}</b> formatting-only</span>` : ''
+  ].join('');
+  renderPanels(d);
+  document.getElementById('result').style.display = 'block';
+  if(changed === 0 && d.verify){
+    showNote('No differences found — the two drafts have identical text.');
+  }
+  await renderBlackline(d);
+  document.getElementById('result').scrollIntoView({behavior:'smooth'});
+}
+
+function renderPanels(d){
+  const r = d.reports || {};
+  const out = [];
+  const fn = r.footnotes;
+  if(fn){
+    const items = (fn.details || []).map(x =>
+      `<div><span class="plabel">${x.kind}</span>${x.html}</div>`).join('');
+    out.push(`<details><summary>Footnote changes — ${fn.added} added · ${fn.deleted} deleted · ${fn.modified} modified
+      (shown here only; footnote text is not marked in the Word redline)</summary><div class="pbody">${items}</div></details>`);
+  }
+  const hf = r.headers_footers;
+  if(hf){
+    const items = Object.entries(hf).map(([k, v]) => `<div><span class="plabel">${k}</span>${v}</div>`).join('');
+    out.push(`<details><summary>Header / footer text changed (shown here only; not marked in the Word redline)</summary>
+      <div class="pbody">${items}</div></details>`);
+  }
+  if(d.stats && d.stats.format_only){
+    const items = (r.format_samples || []).map(t => `<div>${t.replace(/</g,'&lt;')}</div>`).join('');
+    out.push(`<details><summary>${d.stats.format_only} paragraph${d.stats.format_only>1?'s':''} changed formatting only
+      (text identical — e.g. bold, font, indent; not marked in the redline)</summary><div class="pbody">${items || '<div>(samples unavailable)</div>'}</div></details>`);
+  }
+  const lm = r.likely_moves;
+  if(lm && lm.length){
+    const items = lm.map(x => `<div><span class="plabel">${x.similarity}% similar</span>${x.html}</div>`).join('');
+    out.push(`<details><summary>${lm.length} paragraph${lm.length>1?'s look':' looks'} moved AND edited —
+      shown in the redline as a deletion plus an insertion</summary><div class="pbody">${items}</div></details>`);
+  }
+  document.getElementById('panels').innerHTML = out.join('');
+}
+
+async function renderBlackline(d){
+  const viewer = document.getElementById('viewer');
+  const fb = document.getElementById('fallback');
+  viewer.innerHTML = ''; fb.style.display = 'none'; fb.innerHTML = '';
+  document.getElementById('viewerbox').style.display = '';
+  try{
+    if(!d.blackline) throw new Error('no-view');
+    if(!window.docx) throw new Error('renderer not loaded');
+    const bytes = b64ToBytes(d.blackline);
+    await docx.renderAsync(bytes.buffer, viewer, null, {
+      inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: true,
+      renderHeaders: true, renderFooters: true, renderFootnotes: true, renderEndnotes: true,
+      hideWrapperOnPrint: true, ignoreFonts: false, experimental: false
+    });
+    patchListGlyphs();
+    scanChanges();
+    drawChangeBars();
+  }catch(err){
+    // faithful renderer failed on this document — show the plain text view instead
+    document.getElementById('viewerbox').style.display = 'none';
+    fb.innerHTML = d.html || '<p><i>No on-screen preview available — download the Word redline below.</i></p>';
+    fb.style.display = 'block';
+    showNote(err.message === 'no-view'
+      ? 'This document is too large for the on-screen view — download the Word redline below; it carries every change.'
+      : 'The page-faithful viewer could not render this document, so a plain text view is shown. ' +
+        'The downloaded Word files are unaffected.');
+    changes = []; navOrder = []; cur = -1;
+    document.getElementById('changelist').style.display = 'none';
+    updateCnt();
+  }
+}
+
+// Word bullet lists use private-use glyphs in the Symbol/Wingdings fonts, which
+// browsers cannot map — they render as empty boxes. Swap those list markers for
+// real bullets in the generated stylesheet.
+function patchListGlyphs(){
+  const BULLET = {'':'•','':'▪','':'❖','':'➢','':'✓','':'◻'};
+  for(const sh of document.styleSheets){
+    let rules; try{ rules = sh.cssRules; }catch{ continue; }
+    for(const r of rules){
+      if(!r.style || !/::before/.test(r.selectorText || '')) continue;
+      if(!/Symbol|Wingdings/i.test(r.style.fontFamily || '')) continue;
+      let raw = (r.style.content || '').replace(/^"|"$/g, '');
+      // decode CSS escapes like \9 (tab) or \F0B7 that survive serialization
+      raw = raw.replace(/\\([0-9a-fA-F]{1,6}) ?/g, (m, h) => String.fromCharCode(parseInt(h, 16)))
+               .replace(/\\(.)/g, '$1');
+      let out = '';
+      for(const ch of raw){
+        if(ch === '\t' || ch === '	'){ out += ' '; continue; }
+        out += BULLET[ch] || (ch.charCodeAt(0) >= 0xF000 ? '•' : ch);
+      }
+      out = out.replace(/["\\]/g, '');
+      if(!/\s$/.test(out)) out += ' ';
+      r.style.content = '"' + out + '"';
+      r.style.fontFamily = 'inherit';
+    }
+  }
+}
+
+// Litera-style margin change lines: a vertical bar in the page margin beside
+// every LINE that contains a change, computed from the real rendered line
+// boxes of the marked text.
+function drawChangeBars(){
+  const box = document.getElementById('marklines');
+  const on = box && box.checked;
+  document.getElementById('fallback').classList.toggle('bars', on);
+  const viewer = document.getElementById('viewer');
+  viewer.querySelectorAll('.chgbars').forEach(el => el.remove());
+  if(!on || !changes.length) return;
+  const bySec = new Map();
+  for(const c of changes){
+    for(const sp of c.spans){
+      const sec = sp.closest('section.docx');
+      if(!sec) continue;
+      let arr = bySec.get(sec);
+      if(!arr){ arr = []; bySec.set(sec, arr); }
+      for(const r of sp.getClientRects()){
+        if(r.height > 0) arr.push([r.top, r.bottom]);
+      }
+    }
+  }
+  for(const [sec, arr] of bySec){
+    if(!arr.length) continue;
+    const sr = sec.getBoundingClientRect();
+    arr.sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    for(const [t, b] of arr){
+      const y0 = t - sr.top, y1 = b - sr.top;
+      if(merged.length && y0 <= merged[merged.length - 1][1] + 3){
+        merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], y1);
+      }else{
+        merged.push([y0, y1]);
+      }
+    }
+    sec.style.position = 'relative';
+    const ov = document.createElement('div');
+    ov.className = 'chgbars';
+    ov.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+    for(const [y0, y1] of merged){
+      const d = document.createElement('div');
+      d.style.cssText = 'position:absolute;left:34px;width:2.5px;border-radius:1px;background:#1E1B16;' +
+                        `top:${y0}px;height:${Math.max(y1 - y0, 4)}px`;
+      ov.appendChild(d);
+    }
+    sec.appendChild(ov);
+  }
+}
+
+function isMarked(sp){
+  const st = sp.style || {};
+  const col = st.color ? getComputedStyle(sp).color : '';
+  if(!(col in MARK_COLORS)) return false;
+  const deco = (getComputedStyle(sp).textDecorationLine || '');
+  return deco.includes('underline') || deco.includes('line-through');
+}
+
+const TYPE_OF = {"rgb(255, 0, 0)":"del", "rgb(0, 0, 255)":"ins", "rgb(0, 128, 0)":"mov"};
+
+function scanChanges(){
+  const viewer = document.getElementById('viewer');
+  changes = []; cur = -1;
+  let lastPara = null, lastSpan = null;
+  const spans = viewer.querySelectorAll('span');
+  for(const sp of spans){
+    if(!isMarked(sp)) continue;
+    const para = sp.closest('p, td, li') || sp.parentElement;
+    let toc = false;
+    if(para){
+      const blk = sp.closest('p') || para;
+      blk.classList.add('has-chg');
+      toc = /toc/i.test(blk.className || '');
+      const tbl = sp.closest('table');
+      if(tbl) tbl.classList.add('has-chg');
+    }
+    if(lastPara === para && lastSpan && (lastSpan.nextElementSibling === sp ||
+        (lastSpan.nextElementSibling && lastSpan.nextElementSibling.nextElementSibling === sp &&
+         !lastSpan.nextElementSibling.textContent.trim()))){
+      changes[changes.length-1].spans.push(sp);
+    }else{
+      changes.push({spans:[sp], toc, type: TYPE_OF[getComputedStyle(sp).color] || 'ins'});
+    }
+    lastPara = para; lastSpan = sp;
+  }
+  buildChangeList();
+  applyTocFilter();
+}
+
+function buildChangeList(){
+  const cl = document.getElementById('changelist');
+  const items = document.getElementById('cl-items');
+  if(!changes.length){ cl.style.display = 'none'; return; }
+  cl.style.display = 'flex';
+  const tocCount = changes.filter(c => c.toc).length;
+  const fw = document.getElementById('tocfilterwrap');
+  fw.style.display = tocCount >= 5 ? 'flex' : 'none';
+  document.getElementById('tocfilter').checked = tocCount >= 5;
+  items.innerHTML = changes.map((c, i) => {
+    const txt = c.spans.map(s => s.textContent).join('').trim().slice(0, 90);
+    return `<div class="cl-item${c.toc ? ' toc' : ''}" data-i="${i}" onclick="clJump(${i})">` +
+           `<span class="n">${i + 1}</span><span class="t ${c.type}"></span><span class="s">${txt.replace(/</g,'&lt;') || '(formatting)'}</span></div>`;
+  }).join('');
+}
+
+function applyTocFilter(){
+  const skipToc = document.getElementById('tocfilter').checked &&
+                  document.getElementById('tocfilterwrap').style.display !== 'none';
+  navOrder = changes.map((c, i) => i).filter(i => !(skipToc && changes[i].toc));
+  document.querySelectorAll('.cl-item.toc').forEach(el => el.classList.toggle('hidden', skipToc));
+  if(cur >= 0){ changes[navOrder[cur]] && changes[navOrder[cur]].spans.forEach(s => s.classList.remove('chg-cur')); }
+  cur = -1;
+  updateCnt();
+}
+
+function clJump(i){
+  const pos = navOrder.indexOf(i);
+  if(pos >= 0){ cur = pos - 1; jump(1); }
+  else { highlight(i); }   // a filtered-out TOC entry clicked directly
+}
+
+function highlight(i){
+  document.querySelectorAll('.chg-cur').forEach(s => s.classList.remove('chg-cur'));
+  const grp = changes[i];
+  grp.spans.forEach(s => s.classList.add('chg-cur'));
+  grp.spans[0].scrollIntoView({behavior:'smooth', block:'center'});
+  document.querySelectorAll('.cl-item.active').forEach(el => el.classList.remove('active'));
+  const item = document.querySelector(`.cl-item[data-i="${i}"]`);
+  if(item){ item.classList.add('active'); item.scrollIntoView({block:'nearest'}); }
+}
+
+function updateCnt(){
+  const c = document.getElementById('chgCnt');
+  const n = navOrder.length;
+  document.getElementById('cl-count').textContent = changes.length ? `(${changes.length})` : '';
+  if(!n){ c.textContent = changes.length ? 'all changes filtered' : 'no changes found'; return; }
+  c.textContent = cur < 0 ? `${n} changes` : `change ${cur+1} of ${n}`;
+}
+
+function jump(dir){
+  if(!navOrder.length) return;
+  cur = cur < 0 ? (dir > 0 ? 0 : navOrder.length - 1)
+                : (cur + dir + navOrder.length) % navOrder.length;
+  highlight(navOrder[cur]);
+  updateCnt();
+}
+document.addEventListener('keydown', e => {
+  if(e.target.tagName === 'INPUT') return;
+  if(e.key === 'n' || e.key === 'ArrowRight') jump(1);
+  if(e.key === 'p' || e.key === 'ArrowLeft') jump(-1);
+});
+
+function dl(kind){
+  const b = last[kind];
+  if(!b) return;
+  const blob = new Blob([b64ToBytes(b)], {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const base = (last.names[1] || 'document').replace(/\.docx$/i,'');
+  a.download = base + (kind === 'docx' ? ' — compare redline.docx' : ' — compare blackline.docx');
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ---- sample mode: ?sample=formatted loads a canned comparison so anyone can see the output
+(async function(){
+  const name = new URLSearchParams(location.search).get('sample');
+  if(!name || !/^[a-z0-9_-]+$/i.test(name)) return;
+  try{
+    const [meta, bl, rl] = await Promise.all([
+      fetch(`/samples/${name}_stats.json`).then(r => r.ok ? r.json() : null),
+      fetch(`/samples/${name}_blackline.docx`).then(r => { if(!r.ok) throw 0; return r.arrayBuffer(); }),
+      fetch(`/samples/${name}_redline.docx`).then(r => r.ok ? r.arrayBuffer() : null)
+    ]);
+    const toB64 = buf => { let s=''; const u=new Uint8Array(buf); for(let i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); return btoa(s); };
+    last = {docx: rl ? toB64(rl) : null, blackline: toB64(bl), names: ['sample old draft.docx','sample new draft.docx']};
+    showNote('This is a sample comparison of two demonstration drafts. Upload your own two documents above to run a real one.');
+    await showResult({stats: meta ? meta.stats : {p_kept:0,p_diffed:0,p_replaced:0,p_struck:0,p_inserted:0,chars_ins:0,chars_del:0,tbl_diffed:0,tbl_replaced:0,moves:0},
+                      verify: meta ? meta.verify : null, reports: meta ? meta.reports : null,
+                      blackline: last.blackline, html: ''});
+  }catch(e){ /* sample unavailable */ }
+})();
+</script>
+</body>
+</html>

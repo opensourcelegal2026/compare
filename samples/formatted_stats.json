@@ -1,0 +1,30 @@
+{
+  "stats": {
+    "p_kept": 2,
+    "p_diffed": 2,
+    "p_replaced": 0,
+    "p_struck": 0,
+    "p_inserted": 0,
+    "chars_ins": 21,
+    "chars_del": 11,
+    "tbl_diffed": 0,
+    "tbl_replaced": 0,
+    "moves": 0,
+    "toc_changes": 0,
+    "total_chars": 181,
+    "pct_changed": 8.8,
+    "format_only": 0
+  },
+  "verify": {
+    "accept_exact": true,
+    "reject_exact": true,
+    "paragraphs_new": 4,
+    "paragraphs_old": 4
+  },
+  "reports": {
+    "footnotes": null,
+    "headers_footers": null,
+    "format_samples": [],
+    "likely_moves": []
+  }
+}
